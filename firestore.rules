@@ -1,0 +1,917 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // PILLAR 0: GLOBAL DEFAULT-DENY SAFETY NET
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PHASE 3: GLOBAL HARDENED PRIMITIVES (ZERO-TRUST MULTI-ROLE RBAC)
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Master Gate RBAC check: active employee membership bound under the owner workspace
+    function isActiveStaff(userId) {
+      return isVerifiedUser()
+        && isValidId(userId)
+        && exists(/databases/$(database)/documents/users/$(userId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(userId)/members/$(request.auth.uid)).data.active == true;
+    }
+
+    function isOwnerOrStaffRead(userId) {
+      return isOwner(userId) || isActiveStaff(userId);
+    }
+
+    function isOwnerOrStaffWrite(userId) {
+      return isVerifiedOwner(userId) || isActiveStaff(userId);
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonNegNum(val) {
+      return val is number && val >= 0;
+    }
+
+    function hasValidCreateTimestamps(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasValidUpdateTimestamps(data) {
+      return data.createdAt == existing().createdAt && data.updatedAt == request.time;
+    }
+
+    function hasImmutableWorkspaceOwner(data, userId) {
+      return data.ownerId == existing().ownerId && data.ownerId == userId;
+    }
+
+    function userWorkspaceExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function userWorkspaceExistsAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function branchExistsAfter(userId, branchId) {
+      return isValidId(branchId) && existsAfter(/databases/$(database)/documents/users/$(userId)/branches/$(branchId));
+    }
+
+    // =========================================================================
+    // PILLAR 2: VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
+
+    function isValidLoyaltyMap(loyalty) {
+      return loyalty is map
+        && loyalty.keys().hasAll(['enabled', 'tiers'])
+        && loyalty.keys().hasOnly(['enabled', 'tiers'])
+        && loyalty.enabled is bool
+        && loyalty.tiers is list
+        && loyalty.tiers.size() >= 1
+        && loyalty.tiers.size() <= 10
+        && loyalty.tiers[0] is map;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'displayName', 'activeBranchId',
+          'loyalty', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'displayName', 'activeBranchId',
+          'loyalty', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.email, 0, 160)
+        && isValidStr(data.displayName, 1, 120)
+        && isValidStr(data.activeBranchId, 0, 128)
+        && isValidLoyaltyMap(data.loyalty)
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll([
+          'ownerId', 'staffEmail', 'staffName', 'role',
+          'active', 'outletName', 'linkedUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'staffEmail', 'staffName', 'role',
+          'active', 'outletName', 'linkedUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidStr(data.staffEmail, 3, 160)
+        && isValidStr(data.staffName, 1, 120)
+        && data.role in ['kasir', 'dapur', 'produksi']
+        && data.active is bool
+        && isValidStr(data.outletName, 0, 120)
+        && isValidStr(data.linkedUid, 0, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMember(data, userId, memberUid) {
+      return data.keys().hasAll([
+          'ownerId', 'memberUid', 'inviteId', 'staffEmail',
+          'staffName', 'role', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'memberUid', 'inviteId', 'staffEmail',
+          'staffName', 'role', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.memberUid == memberUid
+        && isValidId(data.ownerId)
+        && isValidId(data.memberUid)
+        && isValidId(data.inviteId)
+        && isValidStr(data.staffEmail, 3, 160)
+        && isValidStr(data.staffName, 1, 120)
+        && data.role in ['kasir', 'dapur', 'produksi']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBranch(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'address', 'initialCapital',
+          'dailyFixedCost', 'dailyRevenueTarget', 'bankAccount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'address', 'initialCapital',
+          'dailyFixedCost', 'dailyRevenueTarget', 'bankAccount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.name, 1, 120)
+        && isValidStr(data.address, 0, 240)
+        && isNonNegNum(data.initialCapital)
+        && isNonNegNum(data.dailyFixedCost)
+        && isNonNegNum(data.dailyRevenueTarget)
+        && isValidStr(data.bankAccount, 0, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'sku', 'name', 'category', 'type', 'unit',
+          'stock', 'minThreshold', 'hpp', 'price', 'batchYield',
+          'recipe', 'branchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sku', 'name', 'category', 'type', 'unit',
+          'stock', 'minThreshold', 'hpp', 'price', 'batchYield',
+          'recipe', 'branchId', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.sku, 1, 64)
+        && isValidStr(data.name, 1, 140)
+        && isValidStr(data.category, 1, 80)
+        && data.type in ['menu', 'finished', 'semi', 'raw']
+        && isValidStr(data.unit, 1, 32)
+        && (data.stock == null || isNonNegNum(data.stock))
+        && isNonNegNum(data.minThreshold)
+        && isNonNegNum(data.hpp)
+        && isNonNegNum(data.price)
+        && isNonNegNum(data.batchYield)
+        && data.recipe is list
+        && data.recipe.size() <= 30
+        && (data.recipe.size() == 0 || data.recipe[0] is map)
+        && isValidId(data.branchId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'invoiceNo', 'date', 'branchId', 'cashier',
+          'shift', 'channel', 'tableLabel', 'paymentMethod',
+          'customerId', 'customerName', 'items', 'subtotal',
+          'discount', 'channelFee', 'total', 'totalHpp',
+          'paidAmount', 'status', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'invoiceNo', 'date', 'branchId', 'cashier',
+          'shift', 'channel', 'tableLabel', 'paymentMethod',
+          'customerId', 'customerName', 'items', 'subtotal',
+          'discount', 'channelFee', 'total', 'totalHpp',
+          'paidAmount', 'status', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.invoiceNo, 1, 64)
+        && isValidStr(data.date, 1, 64)
+        && isValidId(data.branchId)
+        && isValidStr(data.cashier, 1, 100)
+        && data.shift in ['Pagi', 'Siang', 'Malam']
+        && data.channel in ['Offline', 'GrabFood', 'GoFood', 'ShopeeFood', 'Event']
+        && isValidStr(data.tableLabel, 0, 64)
+        && data.paymentMethod in ['Tunai', 'QRIS', 'Transfer', 'EDC', 'Split']
+        && isValidStr(data.customerId, 0, 128)
+        && isValidStr(data.customerName, 1, 120)
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && data.items[0] is map
+        && isNonNegNum(data.subtotal)
+        && isNonNegNum(data.discount)
+        && isNonNegNum(data.channelFee)
+        && isNonNegNum(data.total)
+        && isNonNegNum(data.totalHpp)
+        && isNonNegNum(data.paidAmount)
+        && data.status in ['Lunas', 'Piutang']
+        && isValidStr(data.note, 0, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKitchenTicket(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'invoiceNo', 'branchId', 'createdAtIso',
+          'channel', 'tableLabel', 'customerName', 'items',
+          'status', 'priority', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'invoiceNo', 'branchId', 'createdAtIso',
+          'channel', 'tableLabel', 'customerName', 'items',
+          'status', 'priority', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.invoiceNo, 1, 64)
+        && isValidId(data.branchId)
+        && isValidStr(data.createdAtIso, 1, 64)
+        && data.channel in ['Offline', 'GrabFood', 'GoFood', 'ShopeeFood', 'Event']
+        && isValidStr(data.tableLabel, 1, 64)
+        && isValidStr(data.customerName, 1, 120)
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && data.items[0] is map
+        && data.status in ['baru', 'dimasak', 'siap', 'selesai']
+        && data.priority in ['normal', 'rush']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKitchenProgress(prevStatus, nextStatus) {
+      return (prevStatus == 'baru' && nextStatus in ['dimasak', 'siap', 'selesai'])
+        || (prevStatus == 'dimasak' && nextStatus in ['siap', 'selesai'])
+        || (prevStatus == 'siap' && nextStatus == 'selesai');
+    }
+
+    function isValidDiningTable(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'number', 'capacity', 'zone', 'status',
+          'guestName', 'activeInvoice', 'occupiedSince',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'number', 'capacity', 'zone', 'status',
+          'guestName', 'activeInvoice', 'occupiedSince',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.number, 1, 40)
+        && data.capacity is number && data.capacity >= 1 && data.capacity <= 100
+        && data.zone in ['Indoor', 'Outdoor', 'Bar']
+        && data.status in ['kosong', 'terisi', 'menunggu_bayar']
+        && isValidStr(data.guestName, 0, 120)
+        && isValidStr(data.activeInvoice, 0, 64)
+        && isValidStr(data.occupiedSince, 0, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWasteLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'branchId', 'productId', 'productName',
+          'qty', 'unit', 'lossValue', 'reason', 'note',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'branchId', 'productId', 'productName',
+          'qty', 'unit', 'lossValue', 'reason', 'note',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.date, 1, 32)
+        && isValidId(data.branchId)
+        && isValidId(data.productId)
+        && isValidStr(data.productName, 1, 140)
+        && data.qty is number && data.qty > 0
+        && isValidStr(data.unit, 1, 32)
+        && isNonNegNum(data.lossValue)
+        && data.reason in ['Basi / Kedaluwarsa', 'Salah Masak', 'Tumpah / Rusak', 'Sisa Tutup Toko']
+        && isValidStr(data.note, 0, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'phone', 'email', 'totalSpent',
+          'unsyncedSpent', 'orderCount', 'lastOrderDate', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'phone', 'email', 'totalSpent',
+          'unsyncedSpent', 'orderCount', 'lastOrderDate', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.name, 1, 120)
+        && isValidStr(data.phone, 0, 40)
+        && isValidStr(data.email, 0, 160)
+        && isNonNegNum(data.totalSpent)
+        && isNonNegNum(data.unsyncedSpent)
+        && isNonNegNum(data.orderCount)
+        && isValidStr(data.lastOrderDate, 0, 64)
+        && isValidStr(data.notes, 0, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplier(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'contactPerson', 'phone', 'category',
+          'totalPurchased', 'outstandingDebt', 'lastSupplyDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'contactPerson', 'phone', 'category',
+          'totalPurchased', 'outstandingDebt', 'lastSupplyDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.name, 1, 120)
+        && isValidStr(data.contactPerson, 0, 120)
+        && isValidStr(data.phone, 0, 40)
+        && isValidStr(data.category, 0, 80)
+        && isNonNegNum(data.totalPurchased)
+        && isNonNegNum(data.outstandingDebt)
+        && isValidStr(data.lastSupplyDate, 0, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCashflow(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'branchId', 'type', 'category',
+          'description', 'account', 'toAccount', 'amount',
+          'referenceId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'branchId', 'type', 'category',
+          'description', 'account', 'toAccount', 'amount',
+          'referenceId', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.date, 1, 32)
+        && isValidId(data.branchId)
+        && data.type in ['income', 'expense', 'transfer']
+        && isValidStr(data.category, 1, 80)
+        && isValidStr(data.description, 1, 300)
+        && data.account in ['Tunai', 'Bank', 'Gateway']
+        && data.toAccount in ['', 'Tunai', 'Bank', 'Gateway']
+        && isNonNegNum(data.amount)
+        && isValidStr(data.referenceId, 0, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDebt(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'creditor', 'description', 'amount',
+          'dueDate', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'creditor', 'description', 'amount',
+          'dueDate', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.creditor, 1, 120)
+        && isValidStr(data.description, 1, 300)
+        && isNonNegNum(data.amount)
+        && isValidStr(data.dueDate, 1, 32)
+        && data.status in ['Belum Lunas', 'Lunas']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAsset(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'category', 'purchaseDate',
+          'value', 'depreciationPerMonth', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'purchaseDate',
+          'value', 'depreciationPerMonth', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.name, 1, 120)
+        && isValidStr(data.category, 1, 80)
+        && isValidStr(data.purchaseDate, 1, 32)
+        && isNonNegNum(data.value)
+        && isNonNegNum(data.depreciationPerMonth)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShift(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'branchId', 'cashier', 'shiftName', 'openedAt',
+          'closedAt', 'openingCash', 'expectedCash', 'actualCash',
+          'nonCashSales', 'cashSales', 'transactionCount', 'status',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'branchId', 'cashier', 'shiftName', 'openedAt',
+          'closedAt', 'openingCash', 'expectedCash', 'actualCash',
+          'nonCashSales', 'cashSales', 'transactionCount', 'status',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.branchId)
+        && isValidStr(data.cashier, 1, 100)
+        && data.shiftName in ['Pagi', 'Siang', 'Malam']
+        && isValidStr(data.openedAt, 1, 64)
+        && isValidStr(data.closedAt, 0, 64)
+        && isNonNegNum(data.openingCash)
+        && isNonNegNum(data.expectedCash)
+        && (data.actualCash == null || isNonNegNum(data.actualCash))
+        && isNonNegNum(data.nonCashSales)
+        && isNonNegNum(data.cashSales)
+        && isNonNegNum(data.transactionCount)
+        && data.status in ['Aktif', 'Selesai']
+        && isValidStr(data.notes, 0, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // STAFF INVITATION DIRECTORY (OWNER-MANAGED + VERIFIED EMAIL LOOKUP)
+    // =========================================================================
+    match /staffDirectory/{inviteId} {
+      allow get: if isVerifiedUser()
+        && isValidId(inviteId)
+        && (existing().ownerId == request.auth.uid || existing().staffEmail == request.auth.token.email.lower());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerId == request.auth.uid || resource.data.staffEmail == request.auth.token.email.lower());
+
+      allow create: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidStaffInvite(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().linkedUid == ''
+        && hasValidCreateTimestamps(incoming())
+        && userWorkspaceExistsAfter(request.auth.uid);
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidStaffInvite(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().staffEmail == existing().staffEmail
+        && hasValidUpdateTimestamps(incoming())
+        && (
+          // Tier 1 (Owner): Update employee name, role, active state, or outlet name
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['staffName', 'role', 'active', 'outletName', 'updatedAt'])) ||
+          // Tier 2 (Invited Staff): One-time binding of own UID upon first sign-in
+          (existing().staffEmail == request.auth.token.email.lower()
+            && existing().active == true
+            && existing().linkedUid == ''
+            && incoming().linkedUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['linkedUid', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(inviteId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // OWNER WORKSPACE & SUBCOLLECTIONS (TIERED OWNER vs ACTIVE STAFF RBAC)
+    // =========================================================================
+    match /users/{userId} {
+      // Strictly owner-only read to protect private owner email PII
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && hasValidCreateTimestamps(incoming());
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && hasImmutableWorkspaceOwner(incoming(), userId)
+        && hasValidUpdateTimestamps(incoming())
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['activeBranchId', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['loyalty', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeBranchId', 'loyalty', 'onboardingCompleted', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // 0. Workspace Staff Members (Master Gate Source of Truth)
+      match /members/{memberUid} {
+        allow get: if isValidId(userId) && isValidId(memberUid)
+          && (isOwner(userId) || (isVerifiedUser() && request.auth.uid == memberUid));
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        // Staff claims membership ONLY against a matching active owner invite (prevents self-assigned roles!)
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(memberUid)
+          && request.auth.uid == memberUid
+          && isValidWorkspaceMember(incoming(), userId, memberUid)
+          && hasValidCreateTimestamps(incoming())
+          && incoming().active == true
+          && incoming().staffEmail == request.auth.token.email.lower()
+          && exists(/databases/$(database)/documents/staffDirectory/$(incoming().inviteId))
+          && get(/databases/$(database)/documents/staffDirectory/$(incoming().inviteId)).data.ownerId == userId
+          && get(/databases/$(database)/documents/staffDirectory/$(incoming().inviteId)).data.staffEmail == request.auth.token.email.lower()
+          && get(/databases/$(database)/documents/staffDirectory/$(incoming().inviteId)).data.active == true
+          && get(/databases/$(database)/documents/staffDirectory/$(incoming().inviteId)).data.role == incoming().role;
+
+        // Only Owner can revoke, reactivate, or change staff role
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(memberUid)
+          && isValidWorkspaceMember(incoming(), userId, memberUid)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && incoming().memberUid == existing().memberUid
+          && incoming().inviteId == existing().inviteId
+          && hasValidUpdateTimestamps(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['staffName', 'role', 'active', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(memberUid);
+      }
+
+      // 1. Branches (Owner full control; Active Staff read-only)
+      match /branches/{branchId} {
+        allow get: if isValidId(userId) && isValidId(branchId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(branchId)
+          && isValidBranch(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(branchId)
+          && isValidBranch(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['initialCapital', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['dailyFixedCost', 'dailyRevenueTarget', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'bankAccount', 'initialCapital', 'dailyFixedCost', 'dailyRevenueTarget', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(branchId) && existing().ownerId == userId;
+      }
+
+      // 2. Products (Tier 1 Owner full edit; Tier 2 Active Staff stock/batch production only)
+      match /products/{productId} {
+        allow get: if isValidId(userId) && isValidId(productId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId)
+          && branchExistsAfter(userId, incoming().branchId);
+
+        allow update: if isValidId(userId)
+          && isValidId(productId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidProduct(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && branchExistsAfter(userId, incoming().branchId)
+          && (
+            // Tier 1 & Tier 2: Stock change (POS BOM deduction, waste)
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']) ||
+            // Tier 1 & Tier 2: Batch production (stock + recalculated HPP)
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'hpp', 'updatedAt']) ||
+            // Tier 1 (Owner only): Recipe / BOM update
+            (isVerifiedOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['recipe', 'batchYield', 'hpp', 'updatedAt'])) ||
+            // Tier 1 (Owner only): Full product metadata edit
+            (isVerifiedOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'category', 'type', 'unit', 'stock', 'minThreshold', 'hpp', 'price', 'batchYield', 'recipe', 'branchId', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(productId) && existing().ownerId == userId;
+      }
+
+      // 3. Sales Transactions (Owner + Active Staff create/read; Owner-only delete; Lunas locked)
+      match /sales/{saleId} {
+        allow get: if isValidId(userId) && isValidId(saleId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(saleId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidSale(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId)
+          && branchExistsAfter(userId, incoming().branchId);
+
+        allow update: if isValidId(userId)
+          && isValidId(saleId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidSale(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && existing().status == 'Piutang'
+          && incoming().status == 'Lunas'
+          && incoming().paidAmount >= existing().paidAmount
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAmount', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(saleId) && existing().ownerId == userId;
+      }
+
+      // 4. Kitchen Tickets (Owner + Active Staff operational access; Owner-only delete)
+      match /kitchenTickets/{ticketId} {
+        allow get: if isValidId(userId) && isValidId(ticketId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(ticketId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidKitchenTicket(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId)
+          && branchExistsAfter(userId, incoming().branchId);
+
+        allow update: if isValidId(userId)
+          && isValidId(ticketId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidKitchenTicket(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && existing().status != 'selesai'
+          && (
+            (isValidKitchenProgress(existing().status, incoming().status) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(ticketId) && existing().ownerId == userId;
+      }
+
+      // 5. Dining Tables (Owner + Active Staff occupancy updates; Owner-only create/delete)
+      match /tables/{tableId} {
+        allow get: if isValidId(userId) && isValidId(tableId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(tableId)
+          && isValidDiningTable(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(tableId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidDiningTable(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'guestName', 'activeInvoice', 'occupiedSince', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tableId) && existing().ownerId == userId;
+      }
+
+      // 6. Waste Logs (Owner + Active Staff can log waste; Immutable; Owner-only delete)
+      match /wasteLogs/{wasteId} {
+        allow get: if isValidId(userId) && isValidId(wasteId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(wasteId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidWasteLog(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId)
+          && branchExistsAfter(userId, incoming().branchId);
+
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(wasteId) && existing().ownerId == userId;
+      }
+
+      // 7. Customers (Strictly Owner-Only PII Protection)
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(customerId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalSpent', 'orderCount', 'lastOrderDate', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalSpent', 'unsyncedSpent', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'notes', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(customerId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 8. Suppliers (Strictly Owner-Only)
+      match /suppliers/{supplierId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(supplierId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'contactPerson', 'phone', 'category', 'totalPurchased', 'outstandingDebt', 'lastSupplyDate', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(supplierId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 9. Cashflow Ledger (Owner full read/create/delete; Active Staff POS income-create ONLY, zero financial read!)
+      match /cashflow/{cashflowId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(cashflowId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(cashflowId)
+          && isValidCashflow(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId)
+          && branchExistsAfter(userId, incoming().branchId)
+          && (
+            isVerifiedOwner(userId) ||
+            (isActiveStaff(userId)
+              && incoming().type == 'income'
+              && incoming().category in ['Penjualan POS', 'Penjualan Event', 'Pelunasan Piutang'])
+          );
+
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(cashflowId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 10. Debts (Strictly Owner-Only; Terminal State Locked once Lunas)
+      match /debts/{debtId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(debtId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(debtId)
+          && isValidDebt(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(debtId)
+          && isValidDebt(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && existing().status == 'Belum Lunas'
+          && incoming().status == 'Lunas'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(debtId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 11. Fixed Assets (Strictly Owner-Only)
+      match /assets/{assetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(assetId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(assetId)
+          && isValidAsset(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(assetId)
+          && isValidAsset(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'purchaseDate', 'value', 'depreciationPerMonth', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(assetId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 12. Shifts (Owner + Active Staff open/update/close; Terminal State Locked once Selesai)
+      match /shifts/{shiftId} {
+        allow get: if isValidId(userId) && isValidId(shiftId) && isOwnerOrStaffRead(userId) && existing().ownerId == userId;
+        allow list: if isValidId(userId) && isOwnerOrStaffRead(userId) && resource.data.ownerId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(shiftId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidShift(incoming(), userId)
+          && hasValidCreateTimestamps(incoming())
+          && userWorkspaceExistsAfter(userId)
+          && branchExistsAfter(userId, incoming().branchId);
+
+        allow update: if isValidId(userId)
+          && isValidId(shiftId)
+          && isOwnerOrStaffWrite(userId)
+          && isValidShift(incoming(), userId)
+          && hasImmutableWorkspaceOwner(incoming(), userId)
+          && hasValidUpdateTimestamps(incoming())
+          && userWorkspaceExists(userId)
+          && existing().status == 'Aktif'
+          && (
+            (incoming().status == 'Aktif' && incoming().diff(existing()).affectedKeys().hasOnly(['cashSales', 'nonCashSales', 'expectedCash', 'transactionCount', 'updatedAt'])) ||
+            (incoming().status == 'Selesai' && incoming().actualCash is number && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closedAt', 'actualCash', 'notes', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(shiftId) && existing().ownerId == userId;
+      }
+    }
+  }
+}

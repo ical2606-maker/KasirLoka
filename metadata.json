@@ -1,0 +1,6 @@
+{
+  "name": "KasirLoka — Manajemen Bisnis & POS UMKM F&B",
+  "description": "Aplikasi manajemen bisnis, kasir POS, stok bahan baku, cashflow, dan laporan keuangan terpadu untuk UMKM F&B.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

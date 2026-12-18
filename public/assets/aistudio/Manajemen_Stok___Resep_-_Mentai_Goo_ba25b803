@@ -1,0 +1,117 @@
+"DASHBOARD MANAJEMEN STOK, RESEP & AUDIT GUDANG — MENTAI GOO",,,,,,,,
+Tanggal Cut-Off Mutasi:,13/12/2026,,"Ubah sel kuning B2 ke tanggal cut-off opname awal. Pembelian, Produksi & Penjualan dihitung sejak tanggal ini.",,,,,
+,,,,,,,,
+🟢  Total Nilai Aset Stok,,,,🔵  Nilai Bahan Baku,,,,🟣  Nilai Setengah Jadi
+Rp22.140.473,,,,Rp10.139.045,,,,Rp12.001.428
+,,,,,,,,
+📦  Total Varian Gudang,,,,🔴  Barang Kritis (Menipis/Habis),,,,🛒  Belanja Restock (Cut-Off)
+115,,,,42,,,,Rp619.400
+,,,,,,,,
+RINGKASAN INVENTORI PER KATEGORI GUDANG,,,,,,,,
+Kategori Bahan / Olahan,Total Varian,Nilai Stok (Rp),Aman,Menipis,Habis,,,
+Protein & Utama,17,Rp7.348.397,12,1,4,,,
+"Saos, Bumbu & Tepung",34,Rp1.659.464,27,3,4,,,
+Minuman & Sirup,11,Rp123.850,5,0,6,,,
+Kemasan & Plastik,28,Rp916.834,23,3,2,,,
+Perlengkapan & Gas,3,Rp90.500,2,1,0,,,
+Olahan Dimsum & Ayam,12,Rp10.786.208,2,3,7,,,
+Saos & Chili Oil,4,Rp1.178.990,1,1,2,,,
+Base Minuman,6,Rp36.230,0,4,1,,,
+TOTAL SEMUA KATEGORI,115,Rp22.140.473,72,16,26,,,
+,,,,,,,,
+🔍  EXPLORER STOK INTERAKTIF (ALA SANTAI SCALE),,,,,,,,
+Jenis:,Bahan Baku,Kategori:,Semua Kategori,Status:,Semua Status,Cari Nama:,,
+PRODUK / NAMA BARANG,KATEGORI,SKU,SATUAN,STOK,AMBANG BATAS,HPP / UNIT (RP),NILAI STOK (RP),STATUS
+Alumunium Tray BX 0347,Kemasan & Plastik,MGB-027,pcs,0,10,Rp0,Rp0,Habis
+Alumunium Tray BX 4381,Kemasan & Plastik,MGB-026,pcs,146,10,Rp1.309,Rp191.114,Aman
+Alumunium Tray OX 1400,Kemasan & Plastik,A-2854,pcs,63,10,Rp3.010,Rp189.630,Aman
+"Cup lid 11,5",Kemasan & Plastik,C-1037,pcs,500,10,Rp55,Rp27.500,Aman
+Dus 20x20 Jendela,Kemasan & Plastik,D-2915,pcs,0,10,Rp0,Rp0,Habis
+dus 22x10,Kemasan & Plastik,-,pcs,10,10,Rp2.500,Rp25.000,Menipis
+Gelas Merak 14oz,Kemasan & Plastik,-,pcs,50,10,Rp480,Rp24.000,Aman
+Gelas starindo 14oz datar,Kemasan & Plastik,MGB-036,pcs,107,10,Rp273,Rp29.211,Aman
+kantong 35,Kemasan & Plastik,-,pcs,50,10,Rp424,Rp21.200,Aman
+Kantong Plastik 15,Kemasan & Plastik,MGB-033,pcs,179,10,Rp133,Rp23.807,Aman
+Kantong Plastik 25,Kemasan & Plastik,MGB-035,pcs,650,10,Rp146,Rp94.900,Aman
+Kantong Plastik 28,Kemasan & Plastik,MGB-034,pcs,234,10,Rp261,Rp61.074,Aman
+Kantong Plastik Minuman,Kemasan & Plastik,MGB-032,pcs,193,10,Rp114,Rp22.002,Aman
+Lunch Box 20x20,Kemasan & Plastik,L-8491,pcs,55,10,Rp704,Rp38.720,Aman
+Lunch Box M,Kemasan & Plastik,MGB-025,pcs,75,10,Rp495,Rp37.125,Aman
+Lunch Box S,Kemasan & Plastik,MGB-024,pcs,12,10,Rp314,Rp3.768,Aman
+Lunch Box XS,Kemasan & Plastik,MGB-023,pcs,134,10,Rp0,Rp0,Aman
+paper bowl 500ml,Kemasan & Plastik,-,pcs,65,10,Rp934,Rp60.710,Aman
+"Plastik klip 8,7x13",Kemasan & Plastik,-,pcs,100,10,Rp85,Rp8.500,Aman
+Platik klip 5x8,Kemasan & Plastik,MGB-029,pcs,278,10,Rp33,Rp9.174,Aman
+Sarung tangan plastik,Kemasan & Plastik,-,pcs,200,10,Rp85,Rp17.000,Aman
+Sedotan,Kemasan & Plastik,MGB-038,pcs,9,10,Rp88,Rp792,Menipis
+Sendok,Kemasan & Plastik,MGB-030,pcs,16,10,Rp97,Rp1.552,Aman
+Sumpit Sukawa,Kemasan & Plastik,MGB-028,pcs,10,10,Rp120,Rp1.200,Menipis
+Tempat Chili Oil,Kemasan & Plastik,T-2554,pcs,65,10,Rp175,Rp11.375,Aman
+Tutup bowl 500ml,Kemasan & Plastik,-,pcs,16,10,Rp400,Rp6.400,Aman
+Tutup datar,Kemasan & Plastik,-,pcs,50,10,Rp80,Rp4.000,Aman
+Tutup Strawles,Kemasan & Plastik,MGB-037,pcs,118,10,Rp60,Rp7.080,Aman
+Air,Minuman & Sirup,A-4145,ml,994.999,10,Rp0,Rp0,Aman
+Air Lemon ,Minuman & Sirup,L-8639,ml,0,10,Rp104,Rp0,Habis
+Chocolatos Matcha,Minuman & Sirup,MGB-041,pcs,630,10,Rp84,Rp52.920,Aman
+Ecolate Thai Tea ,Minuman & Sirup,MGB-040,g,0,200,Rp68,Rp0,Habis
+Es Teh/ gr,Minuman & Sirup,E-2142,g,-8.200,10,Rp1,Rp0,Habis
+Gula Aren Cair,Minuman & Sirup,G-1634,g,0,10,Rp70,Rp0,Habis
+Gula Cair/ gr,Minuman & Sirup,G-6758,g,-24.920,10,Rp14,Rp0,Habis
+Kopi Arabika,Minuman & Sirup,K-3358,g,110,10,Rp170,Rp18.700,Aman
+Nestle Lemon Tea ,Minuman & Sirup,MGB-046,g,270,200,Rp69,Rp18.630,Aman
+Sirup Leci,Minuman & Sirup,MGB-045,ml,840,100,Rp40,Rp33.600,Aman
+Susu Uht,Minuman & Sirup,MGB-044,ml,-480,200,Rp20,Rp0,Habis
+Cable ties,Perlengkapan & Gas,-,pcs,400,10,Rp40,Rp16.000,Aman
+Gas Portable,Perlengkapan & Gas,-,pcs,4,10,Rp10.000,Rp40.000,Menipis
+Minyak Goreng,Perlengkapan & Gas,M-9934,ml,1.500,10,Rp23,Rp34.500,Aman
+Adonan Corndog/ pcs,Protein & Utama,A-2084,pcs,-19,10,Rp907,Rp0,Habis
+Corndog mix/ pcs,Protein & Utama,C-7545,pcs,0,10,Rp4.088,Rp0,Habis
+Dimsum G/pcs,Protein & Utama,D-7274,pcs,9,10,Rp2.318,Rp20.864,Menipis
+Dimsum/pcs,Protein & Utama,489793,pcs,171,10,Rp978,Rp167.320,Aman
+Kani,Protein & Utama,MGB-016,pcs,35,10,Rp996,Rp34.860,Aman
+Keju Mozza,Protein & Utama,K-5771,g,590,10,Rp144,Rp84.960,Aman
+keju quick melt slice,Protein & Utama,-,pcs,90,10,Rp229,Rp20.610,Aman
+Keju Slice,Protein & Utama,MGB-039,pcs,-18,10,Rp1.320,Rp0,Habis
+Keju Spreead,Protein & Utama,MGB-022,g,1.790,50,Rp67,Rp119.930,Aman
+Kulit Dimsum,Protein & Utama,MGB-015,g,2.200,200,Rp38,Rp83.600,Aman
+Kulit Lumpia,Protein & Utama,MGB-021,pcs,200,10,Rp270,Rp54.000,Aman
+Makaroni mentah,Protein & Utama,M-2748,g,1.000,10,Rp33,Rp33.000,Aman
+Nasi,Protein & Utama,N-4748,pcs,2.600,10,Rp2.476,Rp6.437.600,Aman
+Paha Ayam,Protein & Utama,MGB-001,g,-230,3,Rp41,Rp0,Habis
+Sosis,Protein & Utama,S-3642,pcs,40,10,Rp1.208,Rp48.320,Aman
+Telur,Protein & Utama,MGB-009,pcs,20,10,Rp1.667,Rp33.333,Aman
+Tuna 2,Protein & Utama,T-4733,pcs,60,10,Rp3.500,Rp210.000,Aman
+Ajinamoto,"Saos, Bumbu & Tepung",-,g,750,10,Rp29,Rp21.750,Aman
+Bawang Merah,"Saos, Bumbu & Tepung",MGB-011,g,1.840,10,Rp35,Rp64.400,Aman
+Bawang Putih,"Saos, Bumbu & Tepung",MGB-010,g,1.900,10,Rp35,Rp66.500,Aman
+boncabe refil lvl 30,"Saos, Bumbu & Tepung",-,g,70,10,Rp217,Rp15.190,Aman
+Cabe Keriting,"Saos, Bumbu & Tepung",MGB-013,g,3.200,200,Rp63,Rp201.600,Aman
+Cabe Rawit,"Saos, Bumbu & Tepung",MGB-012,g,935,200,Rp65,Rp60.775,Aman
+Chili oil/pcs,"Saos, Bumbu & Tepung",C-4468,pcs,3,10,Rp1.133,Rp3.400,Menipis
+cuka belibis,"Saos, Bumbu & Tepung",-,ml,300,10,Rp34,Rp10.200,Aman
+Fermipan,"Saos, Bumbu & Tepung",F-2769,g,33,10,Rp409,Rp13.500,Aman
+Garam,"Saos, Bumbu & Tepung",MGB-006,g,1.140,150,Rp10,Rp11.400,Aman
+Gula,"Saos, Bumbu & Tepung",MGB-007,g,7.265,300,Rp19,Rp138.035,Aman
+Kecap Asin,"Saos, Bumbu & Tepung",MGB-003,ml,1.640,0,Rp14,Rp22.960,Aman
+Krimer Bubuk (Max Krimer),"Saos, Bumbu & Tepung",K-6414,g,310,10,Rp60,Rp18.600,Aman
+Lada,"Saos, Bumbu & Tepung",MGB-008,g,6,100,Rp662,Rp3.972,Menipis
+Madu Nutrifarm,"Saos, Bumbu & Tepung",M-7572,ml,0,10,Rp246,Rp0,Habis
+maizena,"Saos, Bumbu & Tepung",-,g,605,10,Rp26,Rp15.730,Aman
+Mamayo,"Saos, Bumbu & Tepung",MGB-020,g,10.000,100,Rp22,Rp220.000,Aman
+Masako,"Saos, Bumbu & Tepung",MGB-014,g,1.931,200,Rp36,Rp69.516,Aman
+Minyak Wijen,"Saos, Bumbu & Tepung",MGB-005,ml,2.750,200,Rp69,Rp189.750,Aman
+Minyak wijen 250,"Saos, Bumbu & Tepung",-,pcs,250,10,Rp100,Rp25.000,Aman
+Sambel Merah/ gr,"Saos, Bumbu & Tepung",S-9480,g,60,10,Rp53,Rp3.195,Aman
+Saos Mentai/ gr,"Saos, Bumbu & Tepung",S-2686,g,-72.503,10,Rp26,Rp0,Habis
+Saos Tartar/ gr,"Saos, Bumbu & Tepung",S-5173,pcs,-512,10,Rp32,Rp0,Habis
+Saos Tiram,"Saos, Bumbu & Tepung",MGB-004,ml,1.980,200,Rp52,Rp102.960,Aman
+saos tiram LKK,"Saos, Bumbu & Tepung",-,g,510,10,Rp96,Rp48.960,Aman
+Saus Mentai Kewpie,"Saos, Bumbu & Tepung",MGB-019,g,0,200,Rp72,Rp0,Habis
+Saus Sambel,"Saos, Bumbu & Tepung",MGB-018,g,2.700,600,Rp21,Rp56.700,Aman
+Saus Tomat,"Saos, Bumbu & Tepung",MGB-017,g,1.900,600,Rp17,Rp32.300,Aman
+SKM,"Saos, Bumbu & Tepung",MGB-043,g,210,200,Rp33,Rp6.930,Aman
+Tapioka,"Saos, Bumbu & Tepung",MGB-002,g,35,300,Rp21,Rp735,Menipis
+tepung kobe,"Saos, Bumbu & Tepung",-,g,850,10,Rp29,Rp24.650,Aman
+Terigu,"Saos, Bumbu & Tepung",T-1218,g,1.000,10,Rp10,Rp9.500,Aman
+Tong Tji,"Saos, Bumbu & Tepung",MGB-042,g,1.140,100,Rp92,Rp104.880,Aman
+Wrap,"Saos, Bumbu & Tepung",MGB-031,pcs,430,10,Rp224,Rp96.376,Aman

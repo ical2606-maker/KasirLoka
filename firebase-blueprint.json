@@ -1,0 +1,1035 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private owner workspace profile, active outlet selection, loyalty tier configuration, and onboarding flag.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the business owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified owner email address (private PII)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Owner display name."
+        },
+        "activeBranchId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Currently selected outlet ID."
+        },
+        "loyalty": {
+          "type": "object",
+          "description": "Member loyalty enablement flag and bounded list of tiers."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the owner has initialized an empty workspace or loaded demo data."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of workspace creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "activeBranchId",
+        "loyalty",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "F&B business outlet with initial capital, daily BEP fixed cost, and revenue targets.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "initialCapital": {
+          "type": "number"
+        },
+        "dailyFixedCost": {
+          "type": "number"
+        },
+        "dailyRevenueTarget": {
+          "type": "number"
+        },
+        "bankAccount": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "address",
+        "initialCapital",
+        "dailyFixedCost",
+        "dailyRevenueTarget",
+        "bankAccount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "4-stage F&B inventory item: raw ingredient, semi-finished prep, finished batch product, or POS menu item with BOM recipe.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "type": {
+          "type": "string",
+          "enum": ["menu", "finished", "semi", "raw"]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "stock": {
+          "type": "number",
+          "description": "Current stock level or null when deducted via recipe."
+        },
+        "minThreshold": {
+          "type": "number"
+        },
+        "hpp": {
+          "type": "number"
+        },
+        "price": {
+          "type": "number"
+        },
+        "batchYield": {
+          "type": "number"
+        },
+        "recipe": {
+          "type": "array",
+          "description": "Bounded list (max 30) of BOM RecipeIngredient objects."
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sku",
+        "name",
+        "category",
+        "type",
+        "unit",
+        "stock",
+        "minThreshold",
+        "hpp",
+        "price",
+        "batchYield",
+        "recipe",
+        "branchId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SaleTransaction": {
+      "title": "SaleTransaction",
+      "description": "POS sale transaction record with line items, channel fees, HPP, and payment status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "invoiceNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "cashier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["Pagi", "Siang", "Malam"]
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Offline", "GrabFood", "GoFood", "ShopeeFood", "Event"]
+        },
+        "tableLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Tunai", "QRIS", "Transfer", "EDC", "Split"]
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (1..50) of sold line items."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "channelFee": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "totalHpp": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Lunas", "Piutang"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNo",
+        "date",
+        "branchId",
+        "cashier",
+        "shift",
+        "channel",
+        "tableLabel",
+        "paymentMethod",
+        "customerId",
+        "customerName",
+        "items",
+        "subtotal",
+        "discount",
+        "channelFee",
+        "total",
+        "totalHpp",
+        "paidAmount",
+        "status",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KitchenTicket": {
+      "title": "KitchenTicket",
+      "description": "Kitchen Display System (KDS) order ticket linked to a POS sale.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "invoiceNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Offline", "GrabFood", "GoFood", "ShopeeFood", "Event"]
+        },
+        "tableLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (1..50) of kitchen prep items."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["baru", "dimasak", "siap", "selesai"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "rush"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNo",
+        "branchId",
+        "createdAtIso",
+        "channel",
+        "tableLabel",
+        "customerName",
+        "items",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiningTable": {
+      "title": "DiningTable",
+      "description": "Dine-in floor plan table occupancy state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Indoor", "Outdoor", "Bar"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["kosong", "terisi", "menunggu_bayar"]
+        },
+        "guestName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "activeInvoice": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "occupiedSince": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "number",
+        "capacity",
+        "zone",
+        "status",
+        "guestName",
+        "activeInvoice",
+        "occupiedSince",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WasteLog": {
+      "title": "WasteLog",
+      "description": "Immutable food waste and spoilage loss audit record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "qty": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "lossValue": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "Basi / Kedaluwarsa",
+            "Salah Masak",
+            "Tumpah / Rusak",
+            "Sisa Tutup Toko"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "branchId",
+        "productId",
+        "productName",
+        "qty",
+        "unit",
+        "lossValue",
+        "reason",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Private customer CRM and loyalty spending record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "totalSpent": {
+          "type": "number"
+        },
+        "unsyncedSpent": {
+          "type": "number"
+        },
+        "orderCount": {
+          "type": "number"
+        },
+        "lastOrderDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "email",
+        "totalSpent",
+        "unsyncedSpent",
+        "orderCount",
+        "lastOrderDate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Ingredient and packaging supplier directory entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "contactPerson": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "totalPurchased": {
+          "type": "number"
+        },
+        "outstandingDebt": {
+          "type": "number"
+        },
+        "lastSupplyDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "contactPerson",
+        "phone",
+        "category",
+        "totalPurchased",
+        "outstandingDebt",
+        "lastSupplyDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashflowEntry": {
+      "title": "CashflowEntry",
+      "description": "Immutable business cashflow ledger entry for income, expense, or internal account transfer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense", "transfer"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "account": {
+          "type": "string",
+          "enum": ["Tunai", "Bank", "Gateway"]
+        },
+        "toAccount": {
+          "type": "string",
+          "enum": ["", "Tunai", "Bank", "Gateway"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "referenceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "branchId",
+        "type",
+        "category",
+        "description",
+        "account",
+        "toAccount",
+        "amount",
+        "referenceId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DebtItem": {
+      "title": "DebtItem",
+      "description": "Business payable / debt obligation tracked until paid off.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "creditor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "amount": {
+          "type": "number"
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Belum Lunas", "Lunas"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "creditor",
+        "description",
+        "amount",
+        "dueDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FixedAsset": {
+      "title": "FixedAsset",
+      "description": "Kitchen equipment or fixed business asset with monthly depreciation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "purchaseDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "value": {
+          "type": "number"
+        },
+        "depreciationPerMonth": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "purchaseDate",
+        "value",
+        "depreciationPerMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShiftRecord": {
+      "title": "ShiftRecord",
+      "description": "Cashier shift register log with cash drawer reconciliation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "cashier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "shiftName": {
+          "type": "string",
+          "enum": ["Pagi", "Siang", "Malam"]
+        },
+        "openedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "closedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "openingCash": {
+          "type": "number"
+        },
+        "expectedCash": {
+          "type": "number"
+        },
+        "actualCash": {
+          "type": "number",
+          "description": "Counted drawer cash on shift close, or null while active."
+        },
+        "nonCashSales": {
+          "type": "number"
+        },
+        "cashSales": {
+          "type": "number"
+        },
+        "transactionCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Selesai"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "branchId",
+        "cashier",
+        "shiftName",
+        "openedAt",
+        "closedAt",
+        "openingCash",
+        "expectedCash",
+        "actualCash",
+        "nonCashSales",
+        "cashSales",
+        "transactionCount",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Owner-issued staff invitation mapping a verified Google email to an outlet workspace and operational role.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "staffEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["kasir", "dapur", "produksi"] },
+        "active": { "type": "boolean" },
+        "outletName": { "type": "string", "maxLength": 120 },
+        "linkedUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "staffEmail",
+        "staffName",
+        "role",
+        "active",
+        "outletName",
+        "linkedUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Active employee membership record under an owner workspace enabling instant RBAC lookup and synchronous revocation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "memberUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "inviteId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "staffEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["kasir", "dapur", "produksi"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "memberUid",
+        "inviteId",
+        "staffEmail",
+        "staffName",
+        "role",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private owner workspace root document containing owner profile, loyalty settings, and active outlet pointer."
+    },
+    "/users/{userId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Business outlets owned by the authenticated user."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "4-stage inventory items (raw, semi, finished, menu) and BOM recipes."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleTransaction" },
+      "description": "POS sale transactions and receivables."
+    },
+    "/users/{userId}/kitchenTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/KitchenTicket" },
+      "description": "Live KDS order tickets."
+    },
+    "/users/{userId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/DiningTable" },
+      "description": "Dine-in dining table statuses."
+    },
+    "/users/{userId}/wasteLogs/{wasteId}": {
+      "schema": { "$ref": "#/entities/WasteLog" },
+      "description": "Immutable food waste loss audit records."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Private customer CRM records with phone/email PII isolated per owner."
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Supplier records for raw materials and packaging."
+    },
+    "/users/{userId}/cashflow/{cashflowId}": {
+      "schema": { "$ref": "#/entities/CashflowEntry" },
+      "description": "Immutable cashflow ledger entries."
+    },
+    "/users/{userId}/debts/{debtId}": {
+      "schema": { "$ref": "#/entities/DebtItem" },
+      "description": "Business debts and settlement status."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/FixedAsset" },
+      "description": "Fixed assets and monthly depreciation."
+    },
+    "/users/{userId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/ShiftRecord" },
+      "description": "Cashier shift open/close reconciliation records."
+    },
+    "/users/{userId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Bound staff memberships for RBAC authorization and instant revocation."
+    },
+    "/staffDirectory/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Owner-managed staff email invitations queried by verified email upon staff sign-in."
+    }
+  }
+}
